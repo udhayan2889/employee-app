@@ -53,7 +53,7 @@ stages:
           - task: AzureWebApp@1
             displayName: Deploy PHP Application
             inputs:
-              azureSubscription: 'Azure subscription 1'
+              azureSubscription: 'PhpApp'
               appType: webAppLinux
               appName: 'phpapp'
               package: '$(Pipeline.Workspace)/drop/app.zip'
