@@ -1,29 +1,59 @@
+
 trigger:
 - main
 
 pool:
   vmImage: ubuntu-latest
 
-steps:
-- script: |
-    php -v
-    php -l index.php
-    php -l db.php
-    php -l add.php
-    php -l delete.php
-  displayName: 'Check PHP syntax'
+stages:
 
-- task: ArchiveFiles@2
-  displayName: 'Package PHP application'
-  inputs:
-    rootFolderOrFile: '$(Build.SourcesDirectory)'
-    includeRootFolder: false
-    archiveType: zip
-    archiveFile: '$(Build.ArtifactStagingDirectory)/app.zip'
-    replaceExistingArchive: true
+- stage: Build
+  displayName: Build PHP Application
+  jobs:
+  - job: BuildJob
+    steps:
+    - script: |
+        php -v
+        php -l index.php
+        php -l db.php
+        php -l add.php
+        php -l delete.php
+      displayName: PHP Syntax Validation
 
-- publish: '$(Build.ArtifactStagingDirectory)/app.zip'
-  artifact: drop
+    - task: ArchiveFiles@2
+      displayName: Archive PHP Files
+      inputs:
+        rootFolderOrFile: '$(Build.SourcesDirectory)'
+        includeRootFolder: false
+        archiveType: zip
+        archiveFile: '$(Build.ArtifactStagingDirectory)/app.zip'
+        replaceExistingArchive: true
 
-# Add a separate Deploy stage after setting your Azure service connection
-# and App Service name. Do not commit database passwords in this file.
+    - publish: '$(Build.ArtifactStagingDirectory)/app.zip'
+      artifact: drop
+
+- stage: Deploy
+  displayName: Deploy to Azure
+  dependsOn: Build
+  condition: succeeded()
+
+  jobs:
+  - deployment: DeployJob
+    pool:
+      vmImage: ubuntu-latest
+    environment: employee-app
+
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - download: current
+            artifact: drop
+
+          - task: AzureWebApp@1
+            displayName: Deploy PHP Application
+            inputs:
+              azureSubscription: 'Azure subscription 1'
+              appType: webAppLinux
+              appName: 'phpapp'
+              package: '$(Pipeline.Workspace)/drop/app.zip'
