@@ -1,0 +1,29 @@
+trigger:
+- main
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+- script: |
+    php -v
+    php -l index.php
+    php -l db.php
+    php -l add.php
+    php -l delete.php
+  displayName: 'Check PHP syntax'
+
+- task: ArchiveFiles@2
+  displayName: 'Package PHP application'
+  inputs:
+    rootFolderOrFile: '$(Build.SourcesDirectory)'
+    includeRootFolder: false
+    archiveType: zip
+    archiveFile: '$(Build.ArtifactStagingDirectory)/app.zip'
+    replaceExistingArchive: true
+
+- publish: '$(Build.ArtifactStagingDirectory)/app.zip'
+  artifact: drop
+
+# Add a separate Deploy stage after setting your Azure service connection
+# and App Service name. Do not commit database passwords in this file.
